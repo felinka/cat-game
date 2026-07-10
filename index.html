@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Уютный уголок</title>
+    <!-- Подключаем библиотеку Телеграма, но если её нет, код не упадет -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            margin: 0; padding: 20px; font-family: -apple-system, sans-serif;
+            background-color: #fff5f7; color: #4a4a4a; min-height: 100vh;
+            display: flex; flex-direction: column; overflow-x: hidden;
+        }
+        .page { display: none; flex-direction: column; align-items: center; text-align: center; animation: show 0.3s ease; }
+        .page.active { display: flex; }
+        @keyframes show { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        h2 { font-size: 22px; margin: 5px 0; }
+        p { font-size: 15px; line-height: 1.4; color: #666; margin: 10px 0 20px; }
+        
+        .btn-group { width: 100%; max-width: 350px; display: flex; flex-direction: column; gap: 12px; }
+        .btn {
+            padding: 16px; border: none; border-radius: 30px; font-size: 16px; font-weight: 600;
+            background: #fff; color: #e48b9c; box-shadow: 0 4px 15px rgba(0,0,0,0.05); cursor: pointer; transition: 0.1s;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-pink { background: #ffa6b8; color: white; box-shadow: 0 6px 15px rgba(255, 166, 184, 0.4); }
+        .btn-back { margin-top: 10px; background: transparent; color: #999; border: 1px solid #eee; }
+        .btn-content { border: 2px solid #ffa6b8; background: transparent; margin-bottom: 10px; width: 100%; }
+        .btn-option { background: #ffebef; color: #444; box-shadow: none; border: 1px solid #ffc9d3; }
+        .btn-option:active { background: #ffdae2; }
+        .btn-hearts { background: transparent; color: #e48b9c; border: none; font-size: 14px; margin-top: 15px; cursor: pointer; }
+
+        .music-wrapper { width: 100%; max-width: 350px; border-radius: 20px; overflow: hidden; margin: 10px 0; background: #000; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .youtube-iframe { width: 100%; height: 200px; border: none; }
+        .content-card { width: 100%; max-width: 350px; margin-top: 15px; }
+        .content-text { 
+            font-size: 17px; line-height: 1.6; color: #444; margin-bottom: 20px; 
+            font-weight: 400; background: #fff; padding: 20px; border-radius: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .cat-step { display: none; width: 100%; }
+        .cat-step.active { display: block; }
+        .options { display: flex; flex-direction: column; gap: 10px; margin-top: 5px; }
+
+        .magic-container { width: 100%; max-width: 300px; position: relative; margin: 15px 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+        .magic-ball { width: 200px; height: 200px; background: radial-gradient(circle at 30% 30%, #ad8cff, #6c4ed6); border-radius: 50%; box-shadow: 0 15px 35px rgba(108, 78, 214, 0.4); display: flex; align-items: center; justify-content: center; transition: transform 0.3s, box-shadow 0.3s; position: relative; }
+        .magic-ball:active { transform: scale(0.95); }
+        .magic-ball.shaking { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both infinite; }
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-3deg); }
+            20% { transform: translate(-3px, 0px) rotate(3deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(3deg); }
+            50% { transform: translate(-1px, 2px) rotate(-3deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-3deg); }
+            80% { transform: translate(-1px, -1px) rotate(3deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-3deg); }
+        }
+        .magic-emoji { font-size: 85px; text-shadow: 0 0 15px rgba(255,255,255,0.3); user-select: none; }
+        .magic-result { margin-top: 20px; font-size: 20px; font-weight: 600; color: #6c4ed6; min-height: 50px; background: #fff; padding: 15px 25px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); width: 100%; box-sizing: border-box; }
+
+        /* Кликер */
+        .clicker-container { width: 100%; max-width: 350px; display: flex; flex-direction: column; align-items: center; }
+        .clicker-area { width: 180px; height: 180px; background: #ffe5ea; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 110px; cursor: pointer; user-select: none; box-shadow: 0 10px 25px rgba(255, 182, 193, 0.4); transition: transform 0.1s; margin: 10px 0; }
+        .clicker-area:active { transform: scale(0.85); }
+        .clicker-score { font-size: 28px; font-weight: 700; color: #e48b9c; margin-bottom: 15px; }
+        .shop-group { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+        .shop-item { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 12px 18px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .shop-info { text-align: left; }
+        .shop-title { font-weight: 600; color: #444; }
+        .shop-desc { font-size: 13px; color: #888; }
+        .shop-btn { background: #ffa6b8; color: white; border: none; padding: 8px 15px; border-radius: 15px; font-weight: 600; cursor: pointer; transition: 0.1s; }
+        .shop-btn:active { transform: scale(0.95); background: #e48b9c; }
+        .shop-btn:disabled { background: #d1d1d1; color: #888; cursor: default; }
+        .clicker-controls { width: 100%; display: flex; justify-content: center; gap: 10px; margin-top: 5px; }
+        .clicker-reset-btn { margin-top: 10px; background: transparent; color: #aaa; font-size: 13px; border: 1px solid #eee; padding: 8px 15px; border-radius: 15px; cursor: pointer; }
+
+        /* Игра "Лови котиков" */
+        .catch-game-wrapper { width: 100%; max-width: 350px; position: relative; margin-top: 10px; }
+        #catch-game-area { width: 100%; height: 400px; border-radius: 20px; background: #fff; border: 2px solid #74b9ff; box-shadow: 0 4px 15px rgba(0,0,0,0.05); position: relative; overflow: hidden; cursor: pointer; }
+        #catch-status { position: absolute; top: 15px; left: 15px; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; }
+        #catch-score { font-size: 18px; font-weight: bold; color: #e48b9c; }
+        #catch-misses { font-size: 14px; color: #888; margin-top: 5px; }
+        #catch-game-over { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 30; text-align: center; pointer-events: none; display: none; }
+        #catch-game-over h3 { font-size: 22px; color: #e48b9c; margin: 0; }
+        #catch-game-over p { font-size: 16px; color: #666; margin: 10px 0; }
+        .catch-start-btn { pointer-events: all; background: #74b9ff; color: white; border: none; padding: 12px 25px; border-radius: 20px; font-weight: 600; cursor: pointer; margin-top: 10px; font-size: 16px; }
+        .catch-falling-cat { position: absolute; font-size: 40px; z-index: 10; line-height: 1; user-select: none; pointer-events: none; }
+
+        /* КНБ */
+        .knb-container { width: 100%; max-width: 320px; margin-top: 20px; }
+        .knb-result-box { background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; min-height: 100px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .knb-choice-emoji { font-size: 60px; }
+        .knb-text { font-size: 16px; color: #444; margin-top: 10px; font-weight: 500; }
+        .knb-actions { display: flex; justify-content: space-between; gap: 10px; }
+        .knb-btn { flex: 1; font-size: 40px; padding: 15px 0; border: none; border-radius: 20px; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.05); cursor: pointer; transition: 0.1s; }
+        .knb-btn:active { transform: scale(0.85); background: #ffe5ea; }
+        .knb-result-text { font-size: 18px; font-weight: 700; margin-top: 5px; color: #e48b9c; }
+
+        .heart { position: fixed; pointer-events: none; font-size: 25px; animation: floatUp 1.5s linear forwards; z-index: 999; }
+        @keyframes floatUp { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-200px) scale(1.5); opacity: 0; } }
+        .cat-pop { position: fixed; pointer-events: none; font-size: 30px; animation: popUp 0.8s linear forwards; z-index: 999; }
+        @keyframes popUp { 0% { transform: translateY(0) scale(0.5); opacity: 1; } 100% { transform: translateY(-150px) scale(1.5); opacity: 0; } }
+
+        /* АВТОРСТВО */
+        .footer-author { margin-top: 30px; font-size: 12px; color: #d1d1d1; text-align: center; }
+    </style>
+</head>
+<body>
+    <!-- ГЛАВНАЯ -->
+    <div id="page-home" class="page active">
+        <h2>Привет, милый человек 🐱</h2>
+        <p style="margin-top: 20px; font-size: 18px; color: #e48b9c; font-weight: 500;">
+            Ты заслуживаешь волшебства.<br>Здесь есть музыка, магия и несколько игр!
+        </p>
+        <div class="btn-group">
+            <button class="btn btn-pink" onclick="goToPage('page-music')">🎵 Включить атмосферу</button>
+            <button class="btn" onclick="goToPage('page-wish')">🌟 Пожелание дня</button>
+            <button class="btn" onclick="goToPage('page-horoscope')">✨ Гороскоп на сегодня</button>
+            <button class="btn" onclick="goToPage('page-compliment')">💖 Комплимент дня</button>
+            <button class="btn" style="border: 2px solid #ffa6b8; background: #ffe5ea;" onclick="goToPage('page-cat-test')">🐈 Тест на котика</button>
+            <button class="btn btn-pink" style="background: #7d59d8; box-shadow: 0 6px 15px rgba(125, 89, 216, 0.4);" onclick="goToPage('page-magic')">🔮 Волшебный шар</button>
+            <button class="btn" style="background: #ffd166; color: #fff; box-shadow: 0 6px 15px rgba(255, 209, 102, 0.5);" onclick="goToPage('page-clicker')">🐈 Кликер "Собери котиков"</button>
+            <button class="btn" style="background: #74b9ff; color: #fff; box-shadow: 0 6px 15px rgba(116, 185, 255, 0.5);" onclick="goToPage('page-catch-game')">💫 Игра "Лови котиков"</button>
+            <button class="btn" style="background: #ff9a9e; color: #fff; box-shadow: 0 6px 15px rgba(255, 154, 158, 0.5);" onclick="goToPage('page-knb')">✊ КНБ с котиком</button>
+        </div>
+        <button class="btn-hearts" onclick="triggerHeartRain()">💖 Дождь из сердечек</button>
+        <div class="footer-author">автор: @mrachnitsa</div>
+    </div>
+
+    <!-- МУЗЫКА -->
+    <div id="page-music" class="page">
+        <h2>🎧 Твой плейлист</h2>
+        <div class="music-wrapper">
+            <iframe id="ytPlayer" class="youtube-iframe" src="" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <button class="btn btn-content" onclick="loadRandomVideo()">🔄 Следующее видео</button>
+        <button class="btn btn-pink" onclick="goToPage('page-home')">⬅️ На главную</button>
+        <button class="btn-hearts" onclick="triggerHeartRain()">💖 Дождь из сердечек</button>
+        <div class="footer-author">автор: @mrachnitsa</div>
+    </div>
+
+    <!-- ПОЖЕЛАНИЕ -->
+    <div id="page-wish" class="page">
+        <h2>🌟 Твоё пожелание</h2>
+        <div class="content-card">
+            <div id="wishText" class="content-text">Нажми «Получить»...</div>
+            <button id="btnWish" class="btn btn-content" onclick="showWish()">✨ Получить пожелание</button>
+        </div>
+        <button class="btn btn-back" onclick="goToPage('page-home')">⬅️ На главную</button>
+        <button class="btn-hearts" onclick="triggerHeartRain()">💖 Дождь из сердечек</button>
+        <div class="footer-author">автор: @mrachnitsa</div>
+    </div>
+
+    <!-- ГОРОСКОП -->
+    <div id="page-horoscope" class="page">
+        <h2>✨ Звёзды говорят</h2>
+        <div class="content-card">
+            <div id="horoscopeText" class="content-text">Нажми «Получить»...</div>
+            <button id="btnHoroscope" class="btn btn-content" onclick="showHoroscope()">✨ Получить гороскоп</button>
+        </div>
+        <button class="btn btn-back" onclick="goToPage('page-home')">⬅️ На главную</button>
+        <button class="btn-hearts" onclick="triggerHeartRain()">💖 Дождь из сердечек</button>
+        <div class="footer-author">автор: @mrachnitsa</div>
+    </div>
+
+    <!-- КОМПЛИМЕНТ -->
+    <div id="page-compliment" class="page">
+        <h2>💖 Слова тепла</h2>
+        <div class="content-card">
+            <div id="compText" class="content-text">Нажми «Получить»...</div>
+            <button id="btnCompliment" class="btn btn-content" onclick="showCompliment()">✨ Получить комплимент</button>
+        </div>
+        <button class="btn btn-back" onclick="goToPage('page-home')">⬅️ На главную</button>
+        <button class="btn-hearts" onclick="triggerHeartRain()">💖 Дождь из сердечек</button>
+        <div class="footer-author">автор: @mrachnitsa</div>
+    </div>
+
+    <!-- ТЕСТ НА КОТИКА -->
+    <div id="page-cat-test" class="page">
+        <h2>🐈 Какой ты котик?</h2>
+        <div id="cat-step-1" class="cat-step active">
+            <div class="content-text" style="min-height: unset; padding: 15px;"><strong>Какую погоду ты любишь больше всего?</strong></div>
+            <div class="options">
+                <button class="btn btn-option" onclick="chooseCat(1, 'A')">☀️ Солнечную и тёплую</button>
+                <button class="btn btn-option" onclick="chooseCat(1, 'B')">🌧️ Дождливую и уютную</button>
+                <button class="btn btn-option" onclick="chooseCat(1, 'C')">❄️ Снежную и сказочную</button>
+                <button class="btn btn-option" onclick="chooseCat(1, 'D')">🌬️ Ветреную и бодрящую</button>
+            </div>
+        </div>
+        <div id="cat-step-2" class="cat-step">
+            <div class="content-text" style="min-height: unset; padding: 15px;"><strong>Чем бы ты хотел(а) заняться прямо сейчас?</strong></div>
+            <div class="options">
+                <button class="btn btn-option" onclick="chooseCat(2, 'A')">🍰 Поесть что-нибудь вкусное</button>
+                <button class="btn btn-option" onclick="chooseCat(2, 'B')">🌍 Отправиться в путешествие</button>
+                <button class="btn btn-option" onclick="chooseCat(2, 'C')">📚 Почитать книгу в тишине</button>
+                <button class="btn btn-option" onclick="chooseCat(2, 'D')">🎉 Пойти на вечеринку</button>
+            </div>
+        </div>
+        <div id="cat-step-3" class="cat-step">
+            <div class="content-text" style="min-height: unset; padding: 15px;"><strong>Если бы ты был(а) цветом, каким?</strong></div>
+            <div class="options">
+                <button class="btn btn-option" onclick="chooseCat(3, 'A')">🟠 Оранжевым (энергия)</button>
+                <button class="btn btn-option" onclick="chooseCat(3, 'B')">🔵 Голубым (спокойствие)</button>
+                <button class="btn btn-option" onclick="chooseCat(3, 'C')">🩷 Розовым (нежность)</button>
+                <button class="btn btn-option" onclick="chooseCat(3, 'D')">🟢 Зелёным (жизнь)</button>
+            </div>
+        </div>
+        <div id="cat-result" class="cat-step">
+            <div id="catResultText" class="content-text" style="font-size: 18px; min-height: 150px;">Думаю, кто ты...</div>
+            <button class="btn btn-pink" onclick="resetCatTest()">🔄 Пройти заново</button>
+            <button class="btn btn-back" onclick="goToPage('page-home')">⬅️ Домой</button>
+        </div>
+        <button class="btn-hearts" onclick="triggerHeartRain()">💖 Дождь из сердечек</button>
+        <div class="footer-author">автор: @mrachnitsa</div>
+    </div>
+
+    <!-- ВОЛШЕБНЫЙ ШАР -->
+    <div id="page-magic" class="page">
+        <h2>🔮 Шар судьбы</h2>
+        <p>Спроси шар о чём угодно и тапни по нему!</p>
+        <div class="magic-container" onclick="askMagic()">
+            <div id="magicBall" class="magic-ball">
+                <div id="magicEmoji" class="magic-emoji">🔮</div>
+            </div>
+            <div id="magicResult" class="magic-result">Нажми на шар ✨</div>
+        </div>
+        <button class="btn btn-back" onclick="goToPage('page-home')">⬅️ На главную</button>
+        <button class="btn-hearts" onclick="triggerHeartRain()">💖 Дождь из сердечек</button>
+        <div class="footer-author">автор: @mrachnitsa</div>
+    </div>
+
+    <!-- КЛИКЕР -->
+    <div id="page-clicker" class="page">
+        <h2>🐱 Собери всех котиков</h2>
+        <p>Тапай по котику и покупай улучшения!</p>
+        <div class="clicker-container">
+            <div class="clicker-score">🐱 <span id="catCount">0</span></div>
+            <div id="clickerCat" class="clicker-area">🐱</div>
+            <div class="shop-group">
+                <div class="shop-item">
+                    <div class="shop-info">
+                        <div class="shop-title">🐾 Умная лапка</div>
+                        <div class="shop-desc">+1 котик за тап (Уровень <span id="clickLevel">0</span>)</div>
+                    </div>
+                    <button id="btnClickUp" class="shop-btn" onclick="buyUpgrade('click')">10 🐱</button>
+                </div>
+                <div class="shop-item">
+                    <div class="shop-info">
+                        <div class="shop-title">🐈 Кот-помощник</div>
+                        <div class="shop-desc">+1 котик в 1,5 секунды (Уровень <span id="autoLevel">0</span>)</div>
+                    </div>
+                    <button id="btnAutoUp" class="shop-btn" onclick="buyUpgrade('auto')">50 🐱</button>
+                </div>
+            </div>
+            <div class="clicker-controls">
+                <button class="btn" style="flex:1; font-size:14px; padding:10px; background:#d1d1d1; color:#666;" onclick="alert('Прогресс не сохраняется при закрытии приложения. Играйте в удовольствие в рамках сессии!')">⚠️ Не сохраняется</button>
+            </div>
+            <button class="clicker-reset-btn" onclick="resetClicker()">🗑️ Сбросить всё</button>
+        </div>
+        <button class="btn btn-back" onclick="goToPage('page-home')">⬅️ На главную</button>
+        <button class="btn-hearts" onclick="triggerHeartRain()">💖 Дождь из сердечек</button>
+        <div class="footer-author">автор: @mrachnitsa</div>
+    </div>
+
+    <!-- ИГРА "ЛОВИ КОТИКОВ" -->
+    <div id="page-catch-game" class="page">
+        <h2>💫 Лови котиков</h2>
+        <p>Лови котиков! Скорость не меняется, но их становится больше!<br>10 пропущенных — конец игры!</p>
+        <div class="catch-game-wrapper">
+            <div id="catch-game-area" onclick="handleCatchClick(event)">
+                <div id="catch-status">
+                    <div id="catch-score">🐱 0</div>
+                    <div id="catch-misses">Пропущено: 0/10</div>
+                </div>
+                <div id="catch-game-over">
+                    <h3>😿 Конец игры!</h3>
+                    <p>Ты набрал(а) <span id="catch-final-score">0</span> очков!</p>
+                    <button class="catch-start-btn" onclick="startCatchGame()">🔄 Играть ещё раз</button>
+                </div>
+            </div>
+        </div>
+        <button id="catchStartBtn" class="btn btn-content" style="background:#74b9ff; color:white; border:none; margin-top:10px;" onclick="startCatchGame()">🚀 Начать игру</button>
+        <button class="btn btn-back" onclick="goToPage('page-home')">⬅️ На главную</button>
+        <button class="btn-hearts" onclick="triggerHeartRain()">💖 Дождь из сердечек</button>
+        <div class="footer-author">автор: @mrachnitsa</div>
+    </div>
+
+    <!-- КНБ С КОТИКОМ -->
+    <div id="page-knb" class="page">
+        <h2>✊ Камень, ножницы, бумага</h2>
+        <p>Выбери лапку, а котик выберет свою!</p>
+        <div class="knb-container">
+            <div class="knb-result-box">
+                <div id="knbPlayerChoice" class="knb-choice-emoji">🤔</div>
+                <div id="knbResultText" class="knb-text">Твой ход!</div>
+                <div id="knbCatChoice" class="knb-choice-emoji" style="font-size: 40px; margin-top: 5px; color: #aaa;">🐱</div>
+            </div>
+            <div class="knb-actions">
+                <button class="knb-btn" onclick="playKnb('🪨')">🪨</button>
+                <button class="knb-btn" onclick="playKnb('✂️')">✂️</button>
+                <button class="knb-btn" onclick="playKnb('📄')">📄</button>
+            </div>
+        </div>
+        <button class="btn btn-back" onclick="goToPage('page-home')">⬅️ На главную</button>
+        <button class="btn-hearts" onclick="triggerHeartRain()">💖 Дождь из сердечек</button>
+        <div class="footer-author">автор: @mrachnitsa</div>
+    </div>
+
+    <script>
+        // --- УНИВЕРСАЛЬНАЯ ИНИЦИАЛИЗАЦИЯ (РАБОТАЕТ ВЕЗДЕ) ---
+        let tg = null;
+        try {
+            if (window.Telegram && window.Telegram.WebApp) {
+                tg = window.Telegram.WebApp;
+                tg.ready();
+                tg.expand();
+                console.log("Работаем в Telegram Mini App");
+            } else {
+                console.log("Работаем в обычном браузере или VK");
+            }
+        } catch(e) { console.log("Ошибка инициализации TG:", e); }
+
+        // --- НАСТРОЙКИ ---
+        const videoIds = ["sF80I-TQiW0", "zFgCdomV6GM", "4-r-YX0goVg", "FmZxU5IjKXg", "Y_7cXDCNKEk", "nEpa2434e_k", "gHBThhDtuIg"];
+        const wishes = ["Пусть этот день принесёт тебе только самые тёплые моменты. ☀️", "Сегодня твой день! Сделай что-то крутое! 🌸"];
+        const horoscopes = ["Звёзды говорят, что сегодня твоя харизма будет на высоте. 🌟", "Удача сегодня на твоей стороне! ✨"];
+        const compliments = ["Знаешь что? Ты невероятно красивый человек! 💖", "Твоя улыбка способна осветить даже самую хмурую комнату. 😊"];
+        const magicAnswers = [
+            "🌟 Тебя ждёт приятный сюрприз!",
+            "🐱 Мудрый кот шепчет правильный ответ!",
+            "🪄 Звёзды говорят: «Да, это возможно»!",
+            "🚀 Твоя удача сейчас на взлёте!",
+            "🧘 Не торопись, лучше подумать ещё раз.",
+            "🎯 Конечно, да! Всё получится как надо!",
+            "🔮 Шар немного в замешательстве... Спроси позже.",
+            "✨ Сегодня всё сбудется, даже если кажется иначе!"
+        ];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadRandomVideo();
+            showWish(); showHoroscope(); showCompliment();
+            loadClickerGame(); 
+            startAutoClicker(); 
+        });
+
+        function goToPage(id) {
+            document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        function loadRandomVideo() {
+            const id = videoIds[Math.floor(Math.random() * videoIds.length)];
+            document.getElementById('ytPlayer').src = `https://www.youtube.com/embed/${id}?autoplay=0&loop=1&playlist=${id}`;
+        }
+        function getRandomItem(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+        function showWish() { document.getElementById('wishText').innerText = getRandomItem(wishes); document.getElementById('btnWish').innerText = '🔄 Получить другое'; }
+        function showHoroscope() { document.getElementById('horoscopeText').innerText = getRandomItem(horoscopes); document.getElementById('btnHoroscope').innerText = '🔄 Получить другое'; }
+        function showCompliment() { document.getElementById('compText').innerText = getRandomItem(compliments); document.getElementById('btnCompliment').innerText = '🔄 Получить другое'; }
+
+        // --- ДОЖДЬ ИЗ СЕРДЕЧЕК ---
+        function triggerHeartRain() {
+            for(let i=0; i<20; i++) {
+                setTimeout(() => createHeart({
+                    clientX: window.innerWidth/2 + (Math.random() - 0.5) * 300,
+                    clientY: window.innerHeight/2 + (Math.random() - 0.5) * 300
+                }), i * 100);
+            }
+        }
+        function createHeart(e) {
+            let x = e.clientX || 0; let y = e.clientY || 0;
+            if(!x) return;
+            const heart = document.createElement('div'); heart.classList.add('heart');
+            const hearts = ['❤️', '💖', '💕', '✨', '🌸'];
+            heart.innerText = hearts[Math.floor(Math.random() * hearts.length)];
+            heart.style.left = (x - 15 + (Math.random() - 0.5) * 40) + 'px';
+            heart.style.top = (y - 15 + (Math.random() - 0.5) * 40) + 'px';
+            heart.style.fontSize = (Math.random() * 15 + 20) + 'px';
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 1500);
+        }
+        function spawnCatPop(x, y) {
+            const pop = document.createElement('div'); pop.classList.add('cat-pop'); pop.innerText = "🐱";
+            pop.style.left = (x - 15 + (Math.random() - 0.5) * 40) + 'px';
+            pop.style.top = (y - 15 + (Math.random() - 0.5) * 40) + 'px';
+            document.body.appendChild(pop);
+            setTimeout(() => pop.remove(), 800);
+        }
+
+        // --- ТЕСТ НА КОТИКА ---
+        let catScores = { 'A': 0, 'B': 0, 'C': 0, 'D': 0 };
+        function chooseCat(step, answer) {
+            catScores[answer] = (catScores[answer] || 0) + 1;
+            if (step === 1) { document.getElementById('cat-step-1').classList.remove('active'); document.getElementById('cat-step-2').classList.add('active'); } 
+            else if (step === 2) { document.getElementById('cat-step-2').classList.remove('active'); document.getElementById('cat-step-3').classList.add('active'); } 
+            else if (step === 3) {
+                let winner = 'A', maxScore = 0;
+                for (let key in catScores) { if (catScores[key] > maxScore) { maxScore = catScores[key]; winner = key; } }
+                let resultText = "";
+                if (winner === 'A') resultText = "☀️ Ты — **Рыжий кот-солнышко**! \n\nТы как маленькое солнышко! Согреваешь всех, обожаешь вкусняшки.";
+                else if (winner === 'B') resultText = "🌊 Ты — **Голубой кот-мечтатель**! \n\nТы спокойный, мудрый и любишь уют. Рядом с тобой всегда тихо.";
+                else if (winner === 'C') resultText = "💖 Ты — **Розовый кот-неженка**! \n\nТы полон любви, ласки и нежности. Ты создаешь вокруг себя сказку!";
+                else if (winner === 'D') resultText = "🍀 Ты — **Зелёный кот-друг**! \n\nТы самый верный, веселый и жизнерадостный!";
+                document.getElementById('cat-step-3').classList.remove('active');
+                document.getElementById('cat-result').classList.add('active');
+                document.getElementById('catResultText').innerHTML = resultText.replace(/\n/g, '<br>');
+                triggerHeartRain();
+            }
+        }
+        function resetCatTest() { catScores = { 'A': 0, 'B': 0, 'C': 0, 'D': 0 }; document.getElementById('cat-result').classList.remove('active'); document.getElementById('cat-step-1').classList.add('active'); }
+
+        // --- ВОЛШЕБНЫЙ ШАР ---
+        let isMagicReady = true; let magicTimeout;
+        function askMagic() {
+            if (!isMagicReady) return;
+            const ball = document.getElementById('magicBall'); const emoji = document.getElementById('magicEmoji'); const result = document.getElementById('magicResult');
+            clearTimeout(magicTimeout); isMagicReady = false;
+            emoji.innerText = '🌀'; ball.classList.add('shaking'); result.innerText = 'Магия в процессе... 🤫';
+            magicTimeout = setTimeout(() => {
+                ball.classList.remove('shaking'); emoji.innerText = '🔮'; result.innerText = getRandomItem(magicAnswers); isMagicReady = true;
+            }, 1500);
+        }
+
+        // --- КЛИКЕР ---
+        let cats = 0, catsPerClick = 1, catsPerSecond = 0, clickLevel = 0, autoLevel = 0;
+        let autoClickerInterval = null;
+        const clickBaseCost = 10, autoBaseCost = 50;
+
+        function loadClickerGame() { updateClickerUI(); }
+
+        document.getElementById('clickerCat').addEventListener('click', function(e) {
+            cats += catsPerClick; updateClickerUI(); spawnCatPop(e.clientX, e.clientY);
+        });
+
+        function buyUpgrade(type) {
+            let price;
+            if(type === 'click') {
+                price = Math.floor(clickBaseCost * Math.pow(1.15, clickLevel));
+                if(cats >= price) { cats -= price; catsPerClick++; clickLevel++; updateClickerUI(); }
+            } else if(type === 'auto') {
+                price = Math.floor(autoBaseCost * Math.pow(1.15, autoLevel));
+                if(cats >= price) { cats -= price; catsPerSecond++; autoLevel++; updateClickerUI(); startAutoClicker(); }
+            }
+        }
+
+        function startAutoClicker() {
+            if(autoClickerInterval) clearInterval(autoClickerInterval);
+            if(catsPerSecond > 0) {
+                autoClickerInterval = setInterval(() => {
+                    if(document.getElementById('page-clicker').classList.contains('active')) {
+                        const area = document.getElementById('clickerCat');
+                        const rect = area.getBoundingClientRect();
+                        spawnCatPop(rect.left + rect.width/2, rect.top + rect.height/2);
+                    }
+                    cats += catsPerSecond; updateClickerUI();
+                }, 1500);
+            }
+        }
+
+        function updateClickerUI() {
+            document.getElementById('catCount').innerText = Math.floor(cats);
+            document.getElementById('clickLevel').innerText = clickLevel;
+            document.getElementById('autoLevel').innerText = autoLevel;
+            let clickPrice = Math.floor(clickBaseCost * Math.pow(1.15, clickLevel));
+            document.getElementById('btnClickUp').innerText = clickPrice + ' 🐱';
+            let autoPrice = Math.floor(autoBaseCost * Math.pow(1.15, autoLevel));
+            document.getElementById('btnAutoUp').innerText = autoPrice + ' 🐱';
+        }
+
+        function resetClicker() {
+            if(confirm('Сбросить весь прогресс и начать заново?')) {
+                cats = 0; catsPerClick = 1; catsPerSecond = 0; clickLevel = 0; autoLevel = 0;
+                if(autoClickerInterval) clearInterval(autoClickerInterval);
+                updateClickerUI(); startAutoClicker();
+            }
+        }
+
+        // --- ИГРА "ЛОВИ КОТИКОВ" ---
+        let catchGame = { running: false, score: 0, misses: 0, speed: 3.5, cats: [], spawnTimer: null, animId: null };
+
+        function startCatchGame() {
+            if(catchGame.running) {
+                catchGame.running = false;
+                clearInterval(catchGame.spawnTimer);
+                cancelAnimationFrame(catchGame.animId);
+            }
+            
+            document.querySelectorAll('#catch-game-area .catch-falling-cat').forEach(el => el.remove());
+            document.getElementById('catch-game-over').style.display = 'none';
+            document.getElementById('catchStartBtn').style.display = 'none';
+
+            catchGame.running = true; 
+            catchGame.score = 0; 
+            catchGame.misses = 0; 
+            catchGame.speed = 3.5; 
+            catchGame.cats = [];
+            
+            updateCatchUI();
+
+            catchGame.spawnTimer = setInterval(() => { if (catchGame.running) spawnCatchCat(); }, 1200);
+            catchGame.animId = requestAnimationFrame(catchGameLoop);
+        }
+
+        function spawnCatchCat() {
+            const area = document.getElementById('catch-game-area');
+            const catsPerWave = 1 + Math.min(4, Math.floor(catchGame.score / 10));
+            for (let j = 0; j < catsPerWave; j++) {
+                const cat = document.createElement('div'); cat.classList.add('catch-falling-cat'); cat.innerText = "🐱";
+                cat.style.left = Math.max(10, Math.random() * (area.clientWidth - 50)) + 'px';
+                cat.style.top = "-50px";
+                area.appendChild(cat); catchGame.cats.push(cat);
+            }
+        }
+
+        function catchGameLoop() {
+            if (!catchGame.running) { cancelAnimationFrame(catchGame.animId); return; }
+            const area = document.getElementById('catch-game-area'); const height = area.clientHeight;
+            for (let i = catchGame.cats.length - 1; i >= 0; i--) {
+                const cat = catchGame.cats[i];
+                let top = parseFloat(cat.style.top) || -50; top += catchGame.speed;
+                cat.style.top = top + 'px';
+                if (top > height) {
+                    cat.remove(); catchGame.cats.splice(i, 1);
+                    if (catchGame.running) {
+                        catchGame.misses++; updateCatchUI();
+                        if (catchGame.misses >= 10) { catchGameOver(); return; }
+                    }
+                }
+            }
+            catchGame.animId = requestAnimationFrame(catchGameLoop);
+        }
+
+        function handleCatchClick(e) {
+            if (!catchGame.running) return;
+            const area = document.getElementById('catch-game-area'); const rect = area.getBoundingClientRect();
+            const clickX = e.clientX - rect.left; const clickY = e.clientY - rect.top;
+            for (let i = catchGame.cats.length - 1; i >= 0; i--) {
+                const cat = catchGame.cats[i];
+                const catLeft = parseFloat(cat.style.left) || 0; const catTop = parseFloat(cat.style.top) || 0;
+                if (clickX > catLeft - 20 && clickX < catLeft + 60 && clickY > catTop - 20 && clickY < catTop + 60) {
+                    cat.remove(); catchGame.cats.splice(i, 1); catchGame.score++;
+                    updateCatchUI(); spawnCatPop(e.clientX, e.clientY); return;
+                }
+            }
+        }
+
+        function updateCatchUI() {
+            document.getElementById('catch-score').innerText = `🐱 ${catchGame.score}`;
+            document.getElementById('catch-misses').innerText = `Пропущено: ${catchGame.misses}/10`;
+        }
+
+        function catchGameOver() {
+            catchGame.running = false; clearInterval(catchGame.spawnTimer); cancelAnimationFrame(catchGame.animId);
+            document.getElementById('catch-final-score').innerText = catchGame.score;
+            document.getElementById('catch-game-over').style.display = 'block';
+            document.getElementById('catchStartBtn').style.display = 'block';
+            document.getElementById('catchStartBtn').innerText = '🔄 Играть ещё раз';
+        }
+
+        // --- КНБ ---
+        function playKnb(playerChoice) {
+            const choices = ['🪨', '✂️', '📄'];
+            const catChoice = choices[Math.floor(Math.random() * choices.length)];
+            
+            document.getElementById('knbPlayerChoice').innerText = playerChoice;
+            document.getElementById('knbCatChoice').innerText = '🐱 ' + catChoice;
+            
+            let resultText = ''; let winStatus = '';
+            if (playerChoice === catChoice) {
+                resultText = 'Ничья! Котик выбрал то же самое! 😸'; winStatus = 'neutral';
+            } else if (
+                (playerChoice === '🪨' && catChoice === '✂️') ||
+                (playerChoice === '✂️' && catChoice === '📄') ||
+                (playerChoice === '📄' && catChoice === '🪨')
+            ) {
+                resultText = 'Ты выиграл! Котик в шоке! 😲🎉'; winStatus = 'win'; triggerHeartRain();
+            } else {
+                resultText = 'Котик выиграл! Он довольно мурлычет... 😼'; winStatus = 'lose';
+            }
+            document.getElementById('knbResultText').innerText = resultText;
+            if(winStatus === 'win') document.getElementById('knbResultText').style.color = '#4CAF50';
+            else if(winStatus === 'lose') document.getElementById('knbResultText').style.color = '#ffa6b8';
+            else document.getElementById('knbResultText').style.color = '#e48b9c';
+        }
+    </script>
+</body>
+</html>
